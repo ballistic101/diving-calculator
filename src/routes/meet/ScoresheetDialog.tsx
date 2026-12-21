@@ -6,9 +6,9 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import HorizontalScrollTable from '../../components/HorizontalScrollTable';
 import { DiveTypes } from '../../constants/DiveTypes';
-import { MAX_MEET_ROUNDS } from '../../models/RegularMeet';
+import { MAX_MEET_ROUNDS, NO_DIVE } from '../../models/RegularMeet';
 import type { MeetDiver } from '../../models/RegularMeet';
-import { calculateDiverTotals } from '../../utils/regularMeetCalculations';
+import { calculateDiverTotals, calculateJudgeScoreSum } from '../../utils/regularMeetCalculations';
 import './ScoresheetDialog.css';
 
 interface ScoresheetDialogProps {
@@ -58,6 +58,7 @@ function ScoresheetDialog({ divers, initialDiverId, onClose }: ScoresheetDialogP
                                 <th scope="col">Score 1</th>
                                 <th scope="col">Score 2</th>
                                 <th scope="col">Score 3</th>
+                                <th scope="col">Sum</th>
                                 <th scope="col">Points</th>
                                 <th scope="col">Total</th>
                             </tr>
@@ -66,12 +67,25 @@ function ScoresheetDialog({ divers, initialDiverId, onClose }: ScoresheetDialogP
                             {Array.from({ length: MAX_MEET_ROUNDS }, (_, roundIndex) => {
                                 const dive = selectedDiver.schedule[roundIndex] ?? null;
                                 const totalsForRound = totals[roundIndex];
-                                const catalogDive = dive?.catalogKey ? DiveTypes[dive.catalogKey] : null;
+                                const catalogDive = dive && dive !== NO_DIVE && dive.catalogKey
+                                    ? DiveTypes[dive.catalogKey]
+                                    : null;
 
                                 return (
                                     <tr key={roundIndex}>
                                         <th scope="row">{roundIndex + 1}</th>
-                                        {dive ? (
+                                        {dive === NO_DIVE ? (
+                                            <>
+                                                <td>No dive</td>
+                                                <td>-</td>
+                                                <td>-</td>
+                                                <td>-</td>
+                                                <td>-</td>
+                                                <td>-</td>
+                                                <td>-</td>
+                                                <td>-</td>
+                                            </>
+                                        ) : dive ? (
                                             <>
                                                 <td>
                                                     {catalogDive
@@ -82,11 +96,12 @@ function ScoresheetDialog({ divers, initialDiverId, onClose }: ScoresheetDialogP
                                                 {dive.judgeScores.map((score, index) => (
                                                     <td key={index}>{score.toFixed(1)}</td>
                                                 ))}
+                                                <td>{calculateJudgeScoreSum(dive).toFixed(1)}</td>
                                                 <td>{(totalsForRound?.points ?? 0).toFixed(2)}</td>
                                                 <td>{(totalsForRound?.cumulativeTotal ?? 0).toFixed(2)}</td>
                                             </>
                                         ) : (
-                                            <td className="scoresheet__empty" colSpan={7}>No dive</td>
+                                            <td className="scoresheet__empty" colSpan={8}>No dive</td>
                                         )}
                                     </tr>
                                 );

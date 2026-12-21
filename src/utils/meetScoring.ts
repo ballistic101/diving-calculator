@@ -1,4 +1,4 @@
-import { MAX_MEET_ROUNDS } from "../models/RegularMeet";
+import { MAX_MEET_ROUNDS, NO_DIVE } from "../models/RegularMeet";
 import type { MeetDivePosition, MeetDiver, RegularMeet } from "../models/RegularMeet";
 
 export function getMeetDivePositions(divers: MeetDiver[]): MeetDivePosition[] {
@@ -16,7 +16,9 @@ export function getMeetDivePositions(divers: MeetDiver[]): MeetDivePosition[] {
 export function resetMeetProgress(meet: RegularMeet): RegularMeet {
     const divers = meet.divers.map((diver) => ({
         ...diver,
-        schedule: diver.schedule.map((dive) => dive ? { ...dive, judgeScores: [0, 0, 0] as const } : null),
+        schedule: diver.schedule.map((dive) => (
+            dive && dive !== NO_DIVE ? { ...dive, judgeScores: [0, 0, 0] as const } : dive
+        )),
     }));
 
     return {

@@ -1,3 +1,4 @@
+import { NO_DIVE } from "../models/RegularMeet";
 import type { MeetDive, MeetDiver } from "../models/RegularMeet";
 
 export interface CalculatedDive {
@@ -5,16 +6,19 @@ export interface CalculatedDive {
     cumulativeTotal: number;
 }
 
+export function calculateJudgeScoreSum(dive: MeetDive): number {
+    return dive.judgeScores.reduce((total, score) => total + score, 0);
+}
+
 export function calculateDivePoints(dive: MeetDive): number {
-    const judgeScoreTotal = dive.judgeScores.reduce((total, score) => total + score, 0);
-    return judgeScoreTotal * dive.difficulty;
+    return calculateJudgeScoreSum(dive) * dive.difficulty;
 }
 
 export function calculateDiverTotals(diver: Pick<MeetDiver, "schedule">): Array<CalculatedDive | null> {
     let cumulativeTotal = 0;
 
     return diver.schedule.map((dive) => {
-        if (dive === null) {
+        if (dive === null || dive === NO_DIVE) {
             return null;
         }
 

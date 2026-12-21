@@ -1,5 +1,4 @@
-import type { MeetDiver } from "../models/RegularMeet";
-import type { MeetDive } from "../models/RegularMeet";
+import type { MeetDiver, MeetScheduleEntry } from "../models/RegularMeet";
 
 export function getNextDiverName(divers: readonly Pick<MeetDiver, "name">[]): string {
     const existingNames = new Set(divers.map(({ name }) => name.trim().toLocaleLowerCase()));
@@ -26,10 +25,10 @@ export function moveDiverToIndex(divers: MeetDiver[], sourceIndex: number, desti
 }
 
 export function moveScheduleSlotToIndex(
-    schedule: Array<MeetDive | null>,
+    schedule: MeetScheduleEntry[],
     sourceIndex: number,
     destinationIndex: number,
-): Array<MeetDive | null> {
+): MeetScheduleEntry[] {
     if (sourceIndex < 0 || destinationIndex < 0
         || sourceIndex >= schedule.length || destinationIndex >= schedule.length
         || sourceIndex === destinationIndex) {

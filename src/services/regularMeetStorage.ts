@@ -1,5 +1,5 @@
 import { DiveTypes } from "../constants/DiveTypes";
-import { MAX_MEET_ROUNDS } from "../models/RegularMeet";
+import { MAX_MEET_ROUNDS, NO_DIVE } from "../models/RegularMeet";
 import type { JudgeScores, MeetDive, MeetDiver, RegularMeet } from "../models/RegularMeet";
 import { createStableId } from "../utils/createStableId";
 
@@ -118,7 +118,7 @@ function isMeetDiver(value: unknown, ids: Set<string>): value is MeetDiver {
     }
 
     ids.add(value.id);
-    return value.schedule.every((dive) => dive === null || isMeetDive(dive, ids));
+    return value.schedule.every((dive) => dive === null || dive === NO_DIVE || isMeetDive(dive, ids));
 }
 
 function isMeetDivePosition(value: unknown): boolean {

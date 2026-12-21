@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { NO_DIVE } from "../models/RegularMeet";
 import type { MeetDive, RegularMeet } from "../models/RegularMeet";
 import { loadRegularMeet, saveRegularMeet } from "./regularMeetStorage";
 
@@ -82,6 +83,20 @@ describe("regular meet storage", () => {
 
         expect(saveRegularMeet(manualMeet, storage)).toBe(true);
         expect(loadRegularMeet(storage)).toEqual(manualMeet);
+    });
+
+    it("round-trips explicit no-dive schedule entries", () => {
+        const storage = makeStorage();
+        const noDiveMeet: RegularMeet = {
+            ...sampleMeet,
+            divers: [{
+                ...sampleMeet.divers[0],
+                schedule: [NO_DIVE],
+            }],
+        };
+
+        expect(saveRegularMeet(noDiveMeet, storage)).toBe(true);
+        expect(loadRegularMeet(storage)).toEqual(noDiveMeet);
     });
 
     it.each([

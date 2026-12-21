@@ -10,16 +10,16 @@ import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { MAX_MEET_ROUNDS } from '../../models/RegularMeet';
-import type { MeetDive } from '../../models/RegularMeet';
+import type { MeetScheduleEntry } from '../../models/RegularMeet';
 import DiverScheduleEditor from './DiverScheduleEditor';
 
 interface DiverEditorDialogProps {
     initialName?: string;
     initialIsHome?: boolean;
-    initialSchedule?: Array<MeetDive | null>;
+    initialSchedule?: MeetScheduleEntry[];
     defaultName: string;
     onCancel: () => void;
-    onSave: (name: string, isHome: boolean, schedule: Array<MeetDive | null>) => void;
+    onSave: (name: string, isHome: boolean, schedule: MeetScheduleEntry[]) => void;
 }
 
 function DiverEditorDialog({
@@ -32,7 +32,7 @@ function DiverEditorDialog({
 }: DiverEditorDialogProps) {
     const [name, setName] = useState(initialName ?? defaultName);
     const [isHome, setIsHome] = useState(initialIsHome);
-    const [schedule, setSchedule] = useState<Array<MeetDive | null>>(() => (
+    const [schedule, setSchedule] = useState<MeetScheduleEntry[]>(() => (
         Array.from({ length: MAX_MEET_ROUNDS }, (_, index) => initialSchedule?.[index] ?? null)
     ));
 

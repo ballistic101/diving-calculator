@@ -1,4 +1,5 @@
 export const MAX_MEET_ROUNDS = 6;
+export const NO_DIVE = "no-dive" as const;
 
 export type JudgeScores = [number, number, number];
 
@@ -13,8 +14,10 @@ export interface MeetDiver {
     id: string;
     name: string;
     isHome: boolean;
-    schedule: Array<MeetDive | null>;
+    schedule: MeetScheduleEntry[];
 }
+
+export type MeetScheduleEntry = MeetDive | typeof NO_DIVE | null;
 
 export interface MeetDivePosition {
     diverId: string;

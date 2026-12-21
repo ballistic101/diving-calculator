@@ -20,18 +20,19 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { DiveTypes } from '../../constants/DiveTypes';
-import { MAX_MEET_ROUNDS } from '../../models/RegularMeet';
-import type { MeetDive } from '../../models/RegularMeet';
+import { MAX_MEET_ROUNDS, NO_DIVE } from '../../models/RegularMeet';
+import type { MeetScheduleEntry } from '../../models/RegularMeet';
 import { createStableId } from '../../utils/createStableId';
 import { moveScheduleSlotToIndex } from '../../utils/meetRoster';
 import './DiverScheduleEditor.css';
 
 interface DiverScheduleEditorProps {
-    schedule: Array<MeetDive | null>;
-    onChange: (schedule: Array<MeetDive | null>) => void;
+    schedule: MeetScheduleEntry[];
+    onChange: (schedule: MeetScheduleEntry[]) => void;
 }
 
 interface CatalogDiveOption {
+    kind: 'catalog-dive';
     catalogKey: string;
     number: number;
     name: string;
@@ -39,8 +40,17 @@ interface CatalogDiveOption {
     difficulty: number;
 }
 
+interface NoDiveOption {
+    kind: 'no-dive';
+}
+
+type DiveScheduleOption = CatalogDiveOption | NoDiveOption;
+
+const noDiveOption: NoDiveOption = { kind: 'no-dive' };
+
 const catalogDiveOptions: CatalogDiveOption[] = Object.entries(DiveTypes)
     .map(([catalogKey, dive]) => ({
+        kind: 'catalog-dive' as const,
         catalogKey,
         number: dive.number,
         name: dive.name,
@@ -49,14 +59,18 @@ const catalogDiveOptions: CatalogDiveOption[] = Object.entries(DiveTypes)
     }))
     .sort((left, right) => left.number - right.number || left.catalogKey.localeCompare(right.catalogKey));
 
-function getDiveLabel(option: CatalogDiveOption): string {
+function getDiveLabel(option: DiveScheduleOption): string {
+    if (option.kind === 'no-dive') {
+        return 'No dive';
+    }
+
     return `${option.catalogKey.toUpperCase()} · ${option.name}, ${option.style}`;
 }
 
 interface SortableScheduleRoundProps {
     index: number;
-    dive: MeetDive | null;
-    onSelectDive: (option: CatalogDiveOption | null) => void;
+    dive: MeetScheduleEntry;
+    onSelectDive: (option: DiveScheduleOption | null) => void;
     onRemoveDive: () => void;
 }
 
@@ -71,9 +85,11 @@ function SortableScheduleRound({ index, dive, onSelectDive, onRemoveDive }: Sort
         transform,
         transition,
     } = useSortable({ id: roundId });
-    const selectedOption = dive?.catalogKey
-        ? catalogDiveOptions.find((option) => option.catalogKey === dive.catalogKey) ?? null
-        : null;
+    const selectedOption = dive === NO_DIVE
+        ? noDiveOption
+        : dive?.catalogKey
+            ? catalogDiveOptions.find((option) => option.catalogKey === dive.catalogKey) ?? null
+            : null;
 
     return (
         <li
@@ -100,14 +116,20 @@ function SortableScheduleRound({ index, dive, onSelectDive, onRemoveDive }: Sort
                     disableClearable={Boolean(dive)}
                     fullWidth
                     getOptionLabel={getDiveLabel}
-                    isOptionEqualToValue={(option, value) => option.catalogKey === value.catalogKey}
+                    isOptionEqualToValue={(option, value) => (
+                        option.kind === 'no-dive' || value.kind === 'no-dive'
+                            ? option.kind === value.kind
+                            : option.catalogKey === value.catalogKey
+                    )}
                     noOptionsText="No matching dives"
                     onChange={(_event, option) => onSelectDive(option)}
-                    options={catalogDiveOptions}
+                    options={[noDiveOption, ...catalogDiveOptions]}
                     renderInput={(params) => (
                         <TextField
                             {...params}
-                            placeholder={dive?.catalogKey === null ? 'Manual dive' : 'No dives selected'}
+                            placeholder={dive && dive !== NO_DIVE && dive.catalogKey === null
+                                ? 'Manual dive'
+                                : 'No dives selected'}
                             slotProps={{
                                 ...params.slotProps,
                                 htmlInput: {
@@ -120,6 +142,10 @@ function SortableScheduleRound({ index, dive, onSelectDive, onRemoveDive }: Sort
                     )}
                     renderOption={(props, option) => {
                         const { key, ...optionProps } = props;
+                        if (option.kind === 'no-dive') {
+                            return <li key={key} {...optionProps}>No dive</li>;
+                        }
+
                         return (
                             <li key={key} {...optionProps}>
                                 <strong>{option.catalogKey.toUpperCase()}</strong>
@@ -131,7 +157,9 @@ function SortableScheduleRound({ index, dive, onSelectDive, onRemoveDive }: Sort
                     size="small"
                     value={selectedOption}
                 />
-                {dive && <span className="diver-schedule__difficulty">DD {dive.difficulty.toFixed(1)}</span>}
+                {dive && dive !== NO_DIVE && (
+                    <span className="diver-schedule__difficulty">DD {dive.difficulty.toFixed(1)}</span>
+                )}
             </div>
             <div className="diver-schedule__round-action">
                 {dive ? (
@@ -157,16 +185,23 @@ function DiverScheduleEditor({ schedule, onChange }: DiverScheduleEditorProps) {
     );
     const roundIds = Array.from({ length: MAX_MEET_ROUNDS }, (_, index) => `schedule-round-${index}`);
 
-    const setDive = (index: number, option: CatalogDiveOption | null) => {
-        const existingDive = schedule[index];
-        const sameDive = existingDive?.catalogKey === option?.catalogKey;
+    const setDive = (index: number, option: DiveScheduleOption | null) => {
+        const selectedDive = schedule[index];
+        const existingDive = selectedDive && selectedDive !== NO_DIVE ? selectedDive : null;
         const nextSchedule = [...schedule];
-        nextSchedule[index] = option ? {
-            id: existingDive?.id ?? createStableId(),
-            catalogKey: option.catalogKey,
-            difficulty: sameDive && existingDive ? existingDive.difficulty : option.difficulty,
-            judgeScores: sameDive && existingDive ? existingDive.judgeScores : [0, 0, 0],
-        } : null;
+        if (option?.kind === 'no-dive') {
+            nextSchedule[index] = NO_DIVE;
+        } else if (option) {
+            const sameDive = existingDive?.catalogKey === option.catalogKey;
+            nextSchedule[index] = {
+                id: existingDive?.id ?? createStableId(),
+                catalogKey: option.catalogKey,
+                difficulty: sameDive && existingDive ? existingDive.difficulty : option.difficulty,
+                judgeScores: sameDive && existingDive ? existingDive.judgeScores : [0, 0, 0],
+            };
+        } else {
+            nextSchedule[index] = null;
+        }
         onChange(nextSchedule);
     };
 
